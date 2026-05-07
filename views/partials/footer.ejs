@@ -1,0 +1,114 @@
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="footer-logo">⬡ K-Mer Real Estate</div>
+      <p data-i18n="footer.tagline">The leading real estate platform in Cameroon. Find your ideal property in Douala, Yaoundé and across the country.</p>
+      <div class="footer-socials">
+        <a href="#" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="#" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+        <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer.nav">Navigation</h4>
+      <a href="/properties" data-i18n="footer.all">All Listings</a>
+      <a href="/properties?status=vente" data-i18n="footer.buy">Buy</a>
+      <a href="/properties?status=location" data-i18n="footer.rent">Rent</a>
+      <a href="/properties?type=terrain" data-i18n="footer.land">Land</a>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer.account">Account</h4>
+      <a href="/auth/login" data-i18n="nav.login">Log In</a>
+      <a href="/auth/register" data-i18n="nav.signup">Sign Up</a>
+      <a href="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
+      <a href="/messages" data-i18n="sidebar.messages">Messages</a>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer.contact">Contact</h4>
+      <p><i class="fas fa-map-marker-alt"></i> Douala, Cameroon</p>
+      <p><i class="fas fa-phone"></i> +237 697 229 3 67</p>
+      <p><i class="fas fa-envelope"></i> contact@kmer-immo.cm</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© <%= new Date().getFullYear() %> K-Mer Real Estate. <span data-i18n="footer.rights">All rights reserved.</span></p>
+    <p data-i18n="footer.made">Made with ❤️ in Cameroon</p>
+  </div>
+</footer>
+
+<script>
+  // ── THEME ─────────────────────────────────────────────────
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = (html.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('kmer-theme', next);
+  }
+  
+  // ── LANGUAGE flags map ─────────────────────────────────────
+  function updateLangUI() {
+    const lang = KMER_I18N.getLang();
+    document.querySelectorAll('.lang-toggle-label').forEach(el => el.textContent = lang === 'en' ? 'FR' : 'EN');
+    document.querySelectorAll('#langFlag').forEach(el => el.textContent = lang === 'en' ? '🇫🇷' : '🇬🇧');
+    document.querySelectorAll('.lang-toggle-current').forEach(el => el.textContent = lang.toUpperCase());
+  }
+  
+  // Patch KMER_I18N to call updateLangUI after setLang
+  const _origSet = KMER_I18N.setLang;
+  KMER_I18N.setLang = function(lang) { _origSet(lang); updateLangUI(); };
+  const _origToggle = KMER_I18N.toggleLang;
+  KMER_I18N.toggleLang = function() { _origToggle(); updateLangUI(); };
+  
+  // ── USER MENU ──────────────────────────────────────────────
+  function toggleUserMenu() {
+    const d = document.getElementById('userDropdown');
+    if (d) d.classList.toggle('open');
+  }
+  function toggleMobileMenu() {
+    const nl = document.querySelector('.nav-links');
+    const na = document.querySelector('.nav-actions');
+    const hb = document.getElementById('hamburger');
+    if (nl) nl.classList.toggle('mobile-open');
+    if (na) na.classList.toggle('mobile-open');
+    if (hb) hb.classList.toggle('active');
+  }
+  document.addEventListener('click', function(e) {
+    const menu = document.getElementById('userDropdown');
+    if (menu && !e.target.closest('.nav-user-menu')) menu.classList.remove('open');
+  });
+  
+  // ── FLASH AUTO-HIDE ────────────────────────────────────────
+  setTimeout(function() {
+    document.querySelectorAll('.flash').forEach(function(f) {
+      f.style.opacity = '0'; f.style.transition = 'opacity 0.5s';
+      setTimeout(function() { f.remove(); }, 500);
+    });
+  }, 5000);
+  
+  // ── UNREAD BADGE ───────────────────────────────────────────
+  async function checkUnread() {
+    try {
+      const r = await fetch('/api/messages/unread');
+      const d = await r.json();
+      const badge = document.getElementById('unread-badge');
+      if (badge) {
+        if (d.count > 0) { badge.textContent = d.count; badge.style.display = 'flex'; }
+        else badge.style.display = 'none';
+      }
+    } catch(e) {}
+  }
+  <% if (user) { %>checkUnread(); setInterval(checkUnread, 30000);<% } %>
+  
+  // ── INIT (after DOM) ───────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', function() {
+    updateLangUI();
+  });
+  // If already loaded (defer scripts)
+  if (document.readyState !== 'loading') {
+    updateLangUI();
+  }
+  </script>
+  <%- typeof extraJS !== 'undefined' ? extraJS : '' %>
+</body>
+</html>

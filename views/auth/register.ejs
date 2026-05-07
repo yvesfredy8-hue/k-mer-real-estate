@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:linear-gradient(135deg,#1a3c5e 0%,#2a5a8c 100%);">
+  <div style="background:white;border-radius:20px;padding:44px;width:100%;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+    <div style="text-align:center;margin-bottom:32px;">
+      <div style="font-size:2rem;color:#d4af37;margin-bottom:8px;">⬡</div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.8rem;color:#1a3c5e;">Créer un compte</h1>
+      <p style="color:#adb5bd;font-size:0.9rem;margin-top:6px;">Rejoignez K-Mer Immobilier</p>
+    </div>
+    <form action="/auth/register" method="POST">
+      <div class="form-group">
+        <label>Nom complet</label>
+        <input type="text" name="name" required class="form-input" placeholder="Jean Dupont" autofocus>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" required class="form-input" placeholder="email@exemple.com">
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="tel" name="phone" class="form-input" placeholder="+237 6XX XXX XXX">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" name="password" required class="form-input" placeholder="Minimum 6 caractères" minlength="6">
+      </div>
+      <div class="form-group">
+        <label>Je suis</label>
+        <select name="role" class="form-input">
+          <option value="user">Particulier (cherche un bien)</option>
+          <option value="agent">Agent immobilier (publie des annonces)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px;">
+        <i class="fas fa-user-plus"></i> Créer mon compte
+      </button>
+    </form>
+    <p style="text-align:center;margin-top:22px;font-size:0.88rem;color:#6c757d;">
+      Déjà un compte ? <a href="/auth/login" style="color:#1a3c5e;font-weight:600;">Se connecter</a>
+    </p>
+  </div>
+</div>
+<%- include('../partials/footer') %>

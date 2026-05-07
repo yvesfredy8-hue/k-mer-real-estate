@@ -1,0 +1,288 @@
+<%- include('partials/header') %>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.hero { background: linear-gradient(135deg, #0d2437 0%, #1a3c5e 50%, #2a5a8c 100%); min-height: 520px; display: flex; align-items: center; padding: 60px 24px; position: relative; overflow: hidden; }
+.hero::before { content:''; position:absolute; inset:0; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="85" cy="15" r="30" fill="rgba(212,175,55,0.04)"/><circle cx="10" cy="80" r="40" fill="rgba(212,175,55,0.03)"/></svg>'); }
+.hero-inner { max-width: 1200px; margin: 0 auto; width: 100%; position: relative; z-index: 1; }
+.hero-tagline { color: #d4af37; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 16px; }
+.hero h1 { font-family: 'Playfair Display', serif; font-size: 3.2rem; color: white; line-height: 1.2; margin-bottom: 18px; max-width: 640px; }
+.hero h1 span { color: #d4af37; }
+.hero p { color: rgba(255,255,255,0.65); font-size: 1.05rem; margin-bottom: 36px; max-width: 500px; }
+.hero-search { background: white; border-radius: 16px; padding: 20px; display: flex; gap: 10px; flex-wrap: wrap; max-width: 720px; box-shadow: 0 16px 48px rgba(0,0,0,0.2); }
+.hero-search input, .hero-search select { flex: 1; min-width: 140px; padding: 11px 14px; border: 1.5px solid #e9ecef; border-radius: 10px; font-family: inherit; font-size: 0.875rem; outline: none; }
+.hero-search input:focus, .hero-search select:focus { border-color: #1a3c5e; }
+.hero-search button { background: #d4af37; color: #1a3c5e; border: none; padding: 11px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; white-space: nowrap; transition: 0.2s; }
+.hero-search button:hover { background: #e8c84e; }
+.hero-stats { display: flex; gap: 32px; margin-top: 36px; flex-wrap: wrap; }
+.hero-stat-val { color: white; font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; }
+.hero-stat-label { color: rgba(255,255,255,0.5); font-size: 0.8rem; }
+.section { padding: 70px 24px; }
+.section-inner { max-width: 1200px; margin: 0 auto; }
+.section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 36px; }
+.section-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: #1a3c5e; }
+.section-title span { color: #d4af37; }
+.prop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.prop-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.07); transition: 0.25s; text-decoration: none; color: inherit; display: block; }
+.prop-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
+.prop-img { height: 200px; overflow: hidden; position: relative; }
+.prop-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.prop-card:hover .prop-img img { transform: scale(1.05); }
+.prop-img-placeholder { background: #f1f3f5; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.card-badge { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 700; text-transform: uppercase; }
+.badge-vente { background: #2d9e6b; color: white; }
+.badge-location { background: #1a3c5e; color: white; }
+.card-body { padding: 18px; }
+.card-price { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: #1a3c5e; font-weight: 700; }
+.card-title { font-size: 0.9rem; font-weight: 600; margin: 6px 0 4px; color: #212529; }
+.card-loc { font-size: 0.78rem; color: #adb5bd; display: flex; align-items: center; gap: 4px; }
+.card-meta { display: flex; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f3f5; font-size: 0.78rem; color: #6c757d; }
+.card-meta i { color: #adb5bd; }
+.cta-section { background: linear-gradient(135deg, #1a3c5e, #102840); padding: 70px 24px; text-align: center; }
+.cta-section h2 { font-family: 'Playfair Display', serif; font-size: 2.5rem; color: white; margin-bottom: 14px; }
+.cta-section p { color: rgba(255,255,255,0.65); max-width: 500px; margin: 0 auto 32px; }
+.cta-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn-gold { background: #d4af37; color: #1a3c5e; padding: 14px 32px; border-radius: 12px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+.btn-gold:hover { background: #e8c84e; transform: translateY(-2px); }
+.btn-outline-white { border: 2px solid rgba(255,255,255,0.4); color: white; padding: 14px 32px; border-radius: 12px; font-weight: 600; text-decoration: none; transition: 0.2s; }
+.btn-outline-white:hover { background: rgba(255,255,255,0.1); }
+#home-map { height: 480px; border-radius: 20px; overflow: hidden; }
+</style>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-tagline">🇨🇲 Immobilier au Cameroun</div>
+    <h1>Trouvez votre bien <span>idéal</span> sur K-Mer</h1>
+    <p>Maisons, appartements, bureaux et terrains à Douala, Yaoundé et dans tout le Cameroun.</p>
+    <form action="/properties" method="GET" class="hero-search">
+      <input type="text" name="q" placeholder="🔍 Quartier, ville, type de bien...">
+      <select name="status">
+        <option value="">Achat ou location</option>
+        <option value="vente">Achat</option>
+        <option value="location">Location</option>
+      </select>
+      <select name="type">
+        <option value="">Tous les types</option>
+        <% ['maison','appartement','villa','bureau','terrain'].forEach(t => { %>
+        <option value="<%= t %>"><%= t.charAt(0).toUpperCase() + t.slice(1) %></option>
+        <% }) %>
+      </select>
+      <button type="submit"><i class="fas fa-search"></i> Rechercher</button>
+    </form>
+    <div class="hero-stats">
+      <div><div class="hero-stat-val"><%= stats.total %>+</div><div class="hero-stat-label">Annonces actives</div></div>
+      <div><div class="hero-stat-val"><%= stats.forSale %>+</div><div class="hero-stat-label">Biens à vendre</div></div>
+      <div><div class="hero-stat-val"><%= stats.forRent %>+</div><div class="hero-stat-label">Biens à louer</div></div>
+      <div><div class="hero-stat-val"><%= stats.cities %>+</div><div class="hero-stat-label">Villes couvertes</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED -->
+<% if (featured.length > 0) { %>
+<section class="section" style="background:#faf8f4;">
+  <div class="section-inner">
+    <div class="section-header">
+      <div><div style="color:#d4af37;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Sélection</div>
+      <h2 class="section-title">Annonces <span>en vedette</span></h2></div>
+      <a href="/properties?featured=1" style="color:#1a3c5e;font-weight:600;font-size:0.88rem;">Voir tout <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="prop-grid">
+      <% featured.forEach(p => { %>
+      <a href="/properties/<%= p._id %>" class="prop-card">
+        <div class="prop-img">
+          <% if (p.images && p.images[0]) { %><img src="<%= p.images[0] %>" alt="<%= p.title %>" loading="lazy"><% } else { %><div class="prop-img-placeholder"><i class="fas fa-building" style="font-size:2rem;color:#dee2e6;"></i></div><% } %>
+          <span class="card-badge badge-<%= p.status %>"><%= p.status %></span>
+          <span style="position:absolute;top:12px;right:12px;background:#d4af37;color:#1a3c5e;padding:3px 10px;border-radius:20px;font-size:0.7rem;font-weight:700;">★ Vedette</span>
+        </div>
+        <div class="card-body">
+          <div class="card-price"><%= p.price.toLocaleString('fr-FR') %> FCFA</div>
+          <div class="card-title"><%= p.title %></div>
+          <div class="card-loc"><i class="fas fa-map-marker-alt" style="color:#e53e3e;"></i> <%= p.location.city %></div>
+          <div class="card-meta">
+            <% if(p.rooms) { %><span><i class="fas fa-bed"></i> <%= p.rooms %> ch.</span><% } %>
+            <% if(p.surface) { %><span><i class="fas fa-vector-square"></i> <%= p.surface %>m²</span><% } %>
+            <% if(p.averageRating>0) { %><span style="margin-left:auto;"><i class="fas fa-star" style="color:#d4af37;"></i> <%= p.averageRating %></span><% } %>
+          </div>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- RECENT -->
+<section class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div><div style="color:#d4af37;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Nouveautés</div>
+      <h2 class="section-title">Annonces <span>récentes</span></h2></div>
+      <a href="/properties" style="color:#1a3c5e;font-weight:600;font-size:0.88rem;">Voir tout <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="prop-grid">
+      <% recent.slice(0,6).forEach(p => { %>
+      <a href="/properties/<%= p._id %>" class="prop-card">
+        <div class="prop-img">
+          <% if (p.images && p.images[0]) { %><img src="<%= p.images[0] %>" alt="<%= p.title %>" loading="lazy"><% } else { %><div class="prop-img-placeholder"><i class="fas fa-building" style="font-size:2rem;color:#dee2e6;"></i></div><% } %>
+          <span class="card-badge badge-<%= p.status %>"><%= p.status %></span>
+        </div>
+        <div class="card-body">
+          <div class="card-price"><%= p.price.toLocaleString('fr-FR') %> FCFA</div>
+          <div class="card-title"><%= p.title %></div>
+          <div class="card-loc"><i class="fas fa-map-marker-alt" style="color:#e53e3e;"></i> <%= p.location.city %></div>
+          <div class="card-meta">
+            <% if(p.rooms) { %><span><i class="fas fa-bed"></i> <%= p.rooms %> ch.</span><% } %>
+            <% if(p.surface) { %><span><i class="fas fa-vector-square"></i> <%= p.surface %>m²</span><% } %>
+          </div>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<!-- MAP SECTION -->
+<section class="section" style="background:#faf8f4;" id="map">
+  <div class="section-inner">
+    <div class="section-header">
+      <div><div style="color:#d4af37;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Géolocalisation</div>
+      <h2 class="section-title">Biens sur la <span>carte</span></h2></div>
+    </div>
+    <div id="home-map"></div>
+  </div>
+</section>
+
+<!-- WHY CHOOSE K-MER REAL ESTATE -->
+<section class="section" style="background:var(--bg-body);">
+  <div class="section-inner">
+    <div style="text-align:center;margin-bottom:48px;">
+      <div style="color:#d4af37;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">Notre avantage</div>
+      <h2 class="section-title" style="text-align:center;font-size:2.2rem;color:var(--text-primary);">Pourquoi choisir <span style="color:#d4af37;">K-Mer</span> Immobilier ?</h2>
+      <p style="color:var(--text-secondary);max-width:520px;margin:12px auto 0;font-size:1rem;">Depuis notre création, nous accompagnons les Camerounais dans leurs projets immobiliers avec expertise et transparence.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;" class="why-grid">
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(26,60,94,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#1a3c5e;">
+          <i class="fas fa-shield-alt"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Fiabilité garantie</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">Toutes nos annonces sont vérifiées. Achetez ou louez en toute confiance grâce à notre processus de validation rigoureux.</p>
+      </div>
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(212,175,55,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#d4af37;">
+          <i class="fas fa-map-marker-alt"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Couverture nationale</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">De Douala à Yaoundé, de Bafoussam à Garoua — nous couvrons toutes les grandes villes du Cameroun.</p>
+      </div>
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(45,158,107,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#2d9e6b;">
+          <i class="fas fa-handshake"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Accompagnement personnalisé</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">Nos agents experts vous accompagnent à chaque étape : recherche, visite, négociation et signature.</p>
+      </div>
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(26,60,94,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#1a3c5e;">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Réactivité maximale</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">Contactez un propriétaire ou un agent en quelques secondes grâce à notre système de messagerie instantanée.</p>
+      </div>
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(212,175,55,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#d4af37;">
+          <i class="fas fa-tags"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Prix transparents</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">Aucun frais caché. Les prix affichés sont les prix réels, exprimés en FCFA pour une totale transparence.</p>
+      </div>
+      <div class="why-card" style="background:var(--bg-card);border-radius:16px;padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);text-align:center;transition:0.25s;">
+        <div style="width:64px;height:64px;background:rgba(45,158,107,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.6rem;color:#2d9e6b;">
+          <i class="fas fa-mobile-alt"></i>
+        </div>
+        <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:10px;">Plateforme moderne</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;line-height:1.7;">Accessible sur mobile, tablette et desktop. Recherchez, filtrez et gérez vos biens partout, à tout moment.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.why-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-md) !important; }
+@media(max-width:768px){ .why-grid { grid-template-columns:1fr !important; } }
+@media(max-width:1024px) and (min-width:769px){ .why-grid { grid-template-columns:repeat(2,1fr) !important; } }
+</style>
+
+<!-- NOTRE ÉQUIPE -->
+<section class="section" style="background:var(--bg-section-alt);">
+  <div class="section-inner">
+    <div style="text-align:center;margin-bottom:48px;">
+      <div style="color:#d4af37;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">Les visages de K-Mer</div>
+      <h2 class="section-title" style="text-align:center;font-size:2.2rem;color:var(--text-primary);">Notre <span style="color:#d4af37;">équipe</span></h2>
+      <p style="color:var(--text-secondary);max-width:480px;margin:12px auto 0;font-size:1rem;">Des professionnels passionnés et engagés au service de votre projet immobilier.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;" class="team-grid">
+      <% const teamMembers = [
+        { name: 'Yves Fredy', role: 'Fondateur & Directeur Général', icon: 'fas fa-user-tie', color: '#1a3c5e', initials: 'YF' },
+        { name: 'Lucas Dawson', role: 'Directrice Commerciale', icon: 'fas fa-chart-line', color: '#d4af37', initials: 'LD' },
+        { name: 'NDIFOR Lucia', role: 'Agent Immobilier Senior', icon: 'fas fa-home', color: '#2d9e6b', initials: 'NL' },
+        { name: 'Armelle Patricia', role: 'Responsable Marketing', icon: 'fas fa-bullhorn', color: '#e53e3e', initials: 'AP' },
+        { name: 'Precile Victoire', role: 'Responsable Technique', icon: 'fas fa-laptop-code', color: '#6f42c1', initials: 'PV' },
+        { name: 'Ewdige Cyrielle', role: 'Chargée de Clientèle', icon: 'fas fa-headset', color: '#fd7e14', initials: 'EC' }
+      ]; %>
+      <% teamMembers.forEach(member => { %>
+      <div class="team-card" style="background:var(--bg-card);border-radius:20px;padding:32px 24px;text-align:center;box-shadow:var(--shadow-sm);border:1px solid var(--border-color);transition:0.25s;">
+        <div style="width:80px;height:80px;border-radius:50%;background:<%=member.color%>;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:1.6rem;color:white;font-family:'Playfair Display',serif;font-weight:700;letter-spacing:1px;">
+          <%=member.initials%>
+        </div>
+        <h3 style="font-size:1rem;color:var(--text-primary);margin-bottom:5px;font-family:'Playfair Display',serif;"><%=member.name%></h3>
+        <p style="color:var(--text-secondary);font-size:0.82rem;font-weight:500;margin-bottom:16px;"><%=member.role%></p>
+        <div style="display:flex;justify-content:center;gap:10px;">
+          <a href="#" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:0.85rem;transition:0.2s;" onmouseover="this.style.background='<%=member.color%>';this.style.color='white';this.style.borderColor='<%=member.color%>';" onmouseout="this.style.background='';this.style.color='';this.style.borderColor='';">
+            <i class="fab fa-linkedin-in"></i>
+          </a>
+          <a href="#" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:0.85rem;transition:0.2s;" onmouseover="this.style.background='<%=member.color%>';this.style.color='white';this.style.borderColor='<%=member.color%>';" onmouseout="this.style.background='';this.style.color='';this.style.borderColor='';">
+            <i class="fab fa-whatsapp"></i>
+          </a>
+          <a href="mailto:contact@kmer-immo.cm" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:0.85rem;transition:0.2s;" onmouseover="this.style.background='<%=member.color%>';this.style.color='white';this.style.borderColor='<%=member.color%>';" onmouseout="this.style.background='';this.style.color='';this.style.borderColor='';">
+            <i class="fas fa-envelope"></i>
+          </a>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<style>
+.team-card:hover { transform:translateY(-5px); box-shadow:var(--shadow-md) !important; }
+@media(max-width:768px){ .team-grid { grid-template-columns:repeat(2,1fr) !important; gap:16px !important; } }
+@media(max-width:480px){ .team-grid { grid-template-columns:1fr !important; } }
+</style>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Prêt à publier votre bien ?</h2>
+  <p>Rejoignez K-Mer Immobilier et touchez des milliers d'acheteurs et locataires au Cameroun.</p>
+  <div class="cta-btns">
+    <a href="/auth/register" class="btn-gold"><i class="fas fa-plus-circle"></i> Publier une annonce</a>
+    <a href="/properties" class="btn-outline-white"><i class="fas fa-search"></i> Explorer les annonces</a>
+  </div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('home-map').setView([4.05, 9.7], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+fetch('/api/map-properties')
+  .then(r => r.json())
+  .then(d => {
+    d.data.forEach(p => {
+      if (!p.location?.latitude || !p.location?.longitude) return;
+      const icon = L.divIcon({ className: '', html: `<div style="background:#1a3c5e;color:#d4af37;padding:5px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2)">${p.price.toLocaleString('fr-FR')}</div>`, iconAnchor: [0,0] });
+      L.marker([p.location.latitude, p.location.longitude], { icon })
+        .addTo(map)
+        .bindPopup(`<div style="min-width:160px"><strong style="color:#1a3c5e">${p.title}</strong><br><small>${p.location.city}</small><br><a href="/properties/${p._id}" style="color:#d4af37;font-weight:600;font-size:0.82rem;">Voir →</a></div>`);
+    });
+  }).catch(() => {});
+</script>
+<%- include('partials/footer') %>

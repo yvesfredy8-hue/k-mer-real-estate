@@ -1,0 +1,173 @@
+<%- include('../partials/header') %>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.search-bar { background: white; border-bottom: 1px solid #e9ecef; padding: 16px 24px; position: sticky; top: 68px; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.search-form { display: flex; gap: 10px; max-width: 1200px; margin: 0 auto; align-items: center; flex-wrap: wrap; }
+.search-form input, .search-form select { padding: 9px 14px; border: 1.5px solid #e9ecef; border-radius: 10px; font-family: inherit; font-size: 0.875rem; outline: none; transition: 0.2s; background: #f8f9fa; }
+.search-form input:focus, .search-form select:focus { border-color: #1a3c5e; background: white; }
+.search-form input[name=q] { flex: 1; min-width: 200px; }
+.search-form button { background: #1a3c5e; color: white; border: none; padding: 9px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.875rem; transition: 0.2s; }
+.search-form button:hover { background: #2a5a8c; }
+.search-form a { color: #adb5bd; font-size: 0.82rem; text-decoration: none; }
+.view-toggle { display: flex; gap: 4px; }
+.view-btn { width: 36px; height: 36px; border: 1.5px solid #e9ecef; border-radius: 8px; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #adb5bd; transition: 0.2s; }
+.view-btn.active { border-color: #1a3c5e; color: #1a3c5e; background: rgba(26,60,94,0.06); }
+.props-layout { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+.results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.results-count { font-size: 0.9rem; color: #6c757d; }
+.props-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.props-grid.list-view { grid-template-columns: 1fr; }
+.prop-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.07); transition: 0.25s; text-decoration: none; color: inherit; display: block; }
+.prop-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
+.prop-card-img { position: relative; height: 200px; overflow: hidden; }
+.prop-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.prop-card:hover .prop-card-img img { transform: scale(1.05); }
+.no-img { background: #f1f3f5; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.card-badge { position: absolute; top: 12px; left: 12px; background: #1a3c5e; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 700; text-transform: uppercase; }
+.card-badge.vente { background: #2d9e6b; }
+.card-badge.location { background: #1a3c5e; }
+.card-featured { position: absolute; top: 12px; right: 12px; background: #d4af37; color: #1a3c5e; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+.prop-card-body { padding: 18px; }
+.prop-card-price { font-size: 1.4rem; font-family: 'Playfair Display', serif; font-weight: 700; color: #1a3c5e; }
+.prop-card-title { font-size: 0.92rem; font-weight: 600; color: #212529; margin: 6px 0 4px; line-height: 1.4; }
+.prop-card-location { font-size: 0.78rem; color: #adb5bd; display: flex; align-items: center; gap: 4px; }
+.prop-card-stats { display: flex; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f3f5; }
+.prop-card-stat { font-size: 0.78rem; color: #6c757d; display: flex; align-items: center; gap: 4px; }
+.prop-card-stat i { color: #adb5bd; }
+.prop-card-rating { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; margin-left: auto; }
+.prop-card-rating i { color: #d4af37; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
+.page-btn { width: 40px; height: 40px; border: 1.5px solid #e9ecef; border-radius: 10px; background: white; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; text-decoration: none; color: #495057; transition: 0.2s; }
+.page-btn.active { background: #1a3c5e; border-color: #1a3c5e; color: white; }
+.page-btn:hover:not(.active) { border-color: #1a3c5e; color: #1a3c5e; }
+#map-container { height: 500px; border-radius: 16px; overflow: hidden; margin-top: 0; }
+</style>
+
+<!-- Search bar -->
+<div class="search-bar">
+  <form action="/properties" method="GET" class="search-form">
+    <input type="text" name="q" value="<%= filters.q || '' %>" placeholder="🔍 Rechercher...">
+    <select name="type">
+      <option value="">Tous les types</option>
+      <% ['maison','appartement','villa','bureau','terrain','magasin','entrepot'].forEach(t => { %>
+      <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t.charAt(0).toUpperCase() + t.slice(1) %></option>
+      <% }) %>
+    </select>
+    <select name="status">
+      <option value="">Toutes opérations</option>
+      <option value="vente" <%= filters.status === 'vente' ? 'selected' : '' %>>Vente</option>
+      <option value="location" <%= filters.status === 'location' ? 'selected' : '' %>>Location</option>
+      <option value="colocation" <%= filters.status === 'colocation' ? 'selected' : '' %>>Colocation</option>
+    </select>
+    <input type="text" name="city" value="<%= filters.city || '' %>" placeholder="Ville">
+    <input type="number" name="minPrice" value="<%= filters.minPrice || '' %>" placeholder="Prix min">
+    <input type="number" name="maxPrice" value="<%= filters.maxPrice || '' %>" placeholder="Prix max">
+    <button type="submit"><i class="fas fa-search"></i> Filtrer</button>
+    <a href="/properties">Réinitialiser</a>
+    <div class="view-toggle">
+      <button type="button" class="view-btn active" id="gridBtn" onclick="setView('grid')"><i class="fas fa-th"></i></button>
+      <button type="button" class="view-btn" id="mapBtn" onclick="setView('map')"><i class="fas fa-map"></i></button>
+    </div>
+  </form>
+</div>
+
+<div class="props-layout">
+  <div class="results-header">
+    <div class="results-count"><strong><%= total %></strong> annonce<%= total > 1 ? 's' : '' %> trouvée<%= total > 1 ? 's' : '' %></div>
+    <% if (user && ['agent','admin'].includes(user.role)) { %>
+    <a href="/properties/new" class="btn-primary" style="padding:9px 18px;font-size:0.875rem;">
+      <i class="fas fa-plus"></i> Publier une annonce
+    </a>
+    <% } %>
+  </div>
+
+  <!-- Map View -->
+  <div id="map-view" style="display:none;">
+    <div id="map-container"></div>
+  </div>
+
+  <!-- Grid View -->
+  <div id="grid-view">
+    <% if (properties.length === 0) { %>
+    <div class="empty-state">
+      <i class="fas fa-search"></i>
+      <h3>Aucune annonce trouvée</h3>
+      <p>Essayez d'élargir vos critères de recherche.</p>
+      <a href="/properties" class="btn-primary">Voir toutes les annonces</a>
+    </div>
+    <% } else { %>
+    <div class="props-grid" id="propsGrid">
+      <% properties.forEach(p => { %>
+      <a href="/properties/<%= p._id %>" class="prop-card">
+        <div class="prop-card-img">
+          <% if (p.images && p.images.length > 0) { %>
+          <img src="<%= p.images[0] %>" alt="<%= p.title %>" loading="lazy">
+          <% } else { %>
+          <div class="no-img"><i class="fas fa-building" style="font-size:2rem;color:#dee2e6;"></i></div>
+          <% } %>
+          <span class="card-badge <%= p.status %>"><%= p.status %></span>
+          <% if (p.featured) { %><span class="card-featured">⭐ Vedette</span><% } %>
+        </div>
+        <div class="prop-card-body">
+          <div class="prop-card-price"><%= p.price.toLocaleString('fr-FR') %> FCFA</div>
+          <div class="prop-card-title"><%= p.title %></div>
+          <div class="prop-card-location"><i class="fas fa-map-marker-alt" style="color:#e53e3e;"></i> <%= p.location.city %><% if (p.location.district) { %>, <%= p.location.district %><% } %></div>
+          <div class="prop-card-stats">
+            <% if (p.rooms) { %><span class="prop-card-stat"><i class="fas fa-bed"></i> <%= p.rooms %></span><% } %>
+            <% if (p.bathrooms) { %><span class="prop-card-stat"><i class="fas fa-bath"></i> <%= p.bathrooms %></span><% } %>
+            <% if (p.surface) { %><span class="prop-card-stat"><i class="fas fa-vector-square"></i> <%= p.surface %>m²</span><% } %>
+            <% if (p.averageRating > 0) { %>
+            <div class="prop-card-rating"><i class="fas fa-star"></i> <%= p.averageRating %></div>
+            <% } %>
+          </div>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+
+    <!-- Pagination -->
+    <% if (pages > 1) { %>
+    <div class="pagination">
+      <% if (page > 1) { %><a href="?<%= new URLSearchParams({...filters, page: page-1}).toString() %>" class="page-btn"><i class="fas fa-chevron-left"></i></a><% } %>
+      <% for(let i=1; i<=pages; i++) { %>
+      <a href="?<%= new URLSearchParams({...filters, page: i}).toString() %>" class="page-btn <%= page === i ? 'active' : '' %>"><%= i %></a>
+      <% } %>
+      <% if (page < pages) { %><a href="?<%= new URLSearchParams({...filters, page: page+1}).toString() %>" class="page-btn"><i class="fas fa-chevron-right"></i></a><% } %>
+    </div>
+    <% } %>
+    <% } %>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let mapInitialized = false;
+function setView(v) {
+  document.getElementById('grid-view').style.display = v === 'grid' ? 'block' : 'none';
+  document.getElementById('map-view').style.display = v === 'map' ? 'block' : 'none';
+  document.getElementById('gridBtn').classList.toggle('active', v === 'grid');
+  document.getElementById('mapBtn').classList.toggle('active', v === 'map');
+  if (v === 'map' && !mapInitialized) initMap();
+}
+
+async function initMap() {
+  mapInitialized = true;
+  const map = L.map('map-container').setView([4.0, 9.7], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  try {
+    const r = await fetch('/api/map-properties');
+    const d = await r.json();
+    d.data.forEach(p => {
+      if (!p.location.latitude || !p.location.longitude) return;
+      const popup = `<div style="min-width:180px">
+        <strong style="color:#1a3c5e">${p.title}</strong><br>
+        <span style="color:#d4af37;font-weight:700">${p.price.toLocaleString('fr-FR')} FCFA</span><br>
+        <small>${p.location.city}</small><br>
+        <a href="/properties/${p._id}" style="color:#1a3c5e;font-weight:600;font-size:0.82rem;">Voir l'annonce →</a>
+      </div>`;
+      L.marker([p.location.latitude, p.location.longitude]).addTo(map).bindPopup(popup);
+    });
+  } catch(e) {}
+}
+</script>
+<%- include('../partials/footer') %>

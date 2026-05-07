@@ -1,0 +1,270 @@
+<%
+const currentPage = property ? 'edit-property' : 'new-property';
+const isEdit = !!property;
+%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | K-Mer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    .form-section { background: white; border-radius: 16px; padding: 28px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .form-section-title { font-size: 1.05rem; color: #1a3c5e; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid #f1f3f5; }
+    .form-section-title i { color: #d4af37; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+    select.form-input { appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; padding-right: 36px; }
+    .image-upload-area { border: 2px dashed #dee2e6; border-radius: 14px; padding: 36px 20px; text-align: center; cursor: pointer; transition: 0.2s; background: #fafafa; }
+    .image-upload-area:hover { border-color: #1a3c5e; background: #f0f4ff; }
+    .image-upload-area.drag-over { border-color: #d4af37; background: #fffdf4; }
+    .image-upload-area i { font-size: 2.5rem; color: #dee2e6; display: block; margin-bottom: 12px; }
+    .image-upload-area p { color: #6c757d; font-size: 0.9rem; }
+    .image-upload-area span { font-size: 0.78rem; color: #adb5bd; }
+    #imageInput { display: none; }
+    .image-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 16px; }
+    .img-preview { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; }
+    .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .img-preview .remove-img { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+    .img-preview .remove-img:hover { background: #e53e3e; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+    .feature-check { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1.5px solid #e9ecef; border-radius: 10px; cursor: pointer; transition: 0.2s; }
+    .feature-check:hover { border-color: #1a3c5e; }
+    .feature-check input { display: none; }
+    .feature-check input:checked ~ span { color: #1a3c5e; font-weight: 600; }
+    .feature-check:has(input:checked) { border-color: #1a3c5e; background: rgba(26,60,94,0.05); }
+    .feature-icon { width: 30px; height: 30px; border-radius: 8px; background: #f1f3f5; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+    #map-picker { height: 300px; border-radius: 12px; border: 1.5px solid #e9ecef; margin-top: 10px; }
+    .form-actions-bar { display: flex; justify-content: flex-end; gap: 12px; padding: 20px 28px; background: white; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  </style>
+</head>
+<body class="dash-body">
+<%- include('../partials/sidebar') %>
+<div class="dash-main">
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="dash-breadcrumb">
+        <a href="/dashboard">Tableau de bord</a>
+        <i class="fas fa-chevron-right"></i>
+        <span class="active"><%= isEdit ? 'Modifier l\'annonce' : 'Nouvelle annonce' %></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="dash-content">
+    <% if (error_msg && error_msg.length > 0) { %>
+    <div class="flash flash-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+    <% } %>
+
+    <form action="<%= isEdit ? `/properties/${property._id}?_method=PUT` : '/properties' %>" method="POST" enctype="multipart/form-data" id="propertyForm">
+
+      <!-- Basic Info -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-info-circle"></i> Informations générales</div>
+        <div class="form-group">
+          <label>Titre de l'annonce *</label>
+          <input type="text" name="title" value="<%= isEdit ? property.title : '' %>" placeholder="Ex: Villa moderne avec piscine à Akwa" required class="form-input">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type de bien *</label>
+            <select name="type" required class="form-input">
+              <option value="">Sélectionner...</option>
+              <% ['maison','appartement','villa','bureau','terrain','magasin','entrepot'].forEach(t => { %>
+              <option value="<%= t %>" <%= isEdit && property.type === t ? 'selected' : '' %>><%= t.charAt(0).toUpperCase() + t.slice(1) %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Opération *</label>
+            <select name="status" required class="form-input">
+              <option value="">Sélectionner...</option>
+              <option value="vente" <%= isEdit && property.status === 'vente' ? 'selected' : '' %>>Vente</option>
+              <option value="location" <%= isEdit && property.status === 'location' ? 'selected' : '' %>>Location</option>
+              <option value="colocation" <%= isEdit && property.status === 'colocation' ? 'selected' : '' %>>Colocation</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Prix (FCFA) *</label>
+            <input type="number" name="price" value="<%= isEdit ? property.price : '' %>" placeholder="Ex: 25000000" required class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Surface (m²)</label>
+            <input type="number" name="surface" value="<%= isEdit ? property.surface : '' %>" placeholder="Ex: 120" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Chambres</label>
+            <input type="number" name="rooms" value="<%= isEdit ? property.rooms : '' %>" min="0" placeholder="Ex: 3" class="form-input">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea name="description" rows="5" placeholder="Décrivez en détail votre bien immobilier..." required class="form-input"><%= isEdit ? property.description : '' %></textarea>
+        </div>
+      </div>
+
+      <!-- Photos -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-camera"></i> Photos <span style="font-size:0.8rem;color:#adb5bd;font-family:'DM Sans';font-weight:400">(max 10, JPG/PNG/WEBP, 5MB chacune)</span></div>
+
+        <% if (isEdit && property.images && property.images.length > 0) { %>
+        <div style="margin-bottom: 16px;">
+          <p style="font-size:0.82rem;color:#6c757d;margin-bottom:10px;">Photos actuelles (cochez pour supprimer) :</p>
+          <div class="image-previews">
+            <% property.images.forEach(img => { %>
+            <div class="img-preview">
+              <img src="<%= img %>" alt="">
+              <label style="position:absolute;bottom:4px;left:4px;background:rgba(0,0,0,0.6);border-radius:6px;padding:3px 6px;cursor:pointer;display:flex;align-items:center;gap:4px">
+                <input type="checkbox" name="removeImages" value="<%= img %>" style="display:inline;width:auto;margin:0"> <span style="color:white;font-size:0.7rem">Retirer</span>
+              </label>
+            </div>
+            <% }) %>
+          </div>
+        </div>
+        <% } %>
+
+        <div class="image-upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p><strong>Cliquez ou glissez-déposez vos photos</strong></p>
+          <span>JPG, PNG, WEBP — 5MB maximum par image</span>
+        </div>
+        <input type="file" id="imageInput" name="<%= isEdit ? 'newImages' : 'images' %>" multiple accept="image/jpeg,image/png,image/webp">
+        <div class="image-previews" id="imagePreviews"></div>
+      </div>
+
+      <!-- Location -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-map-marker-alt"></i> Localisation</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ville *</label>
+            <input type="text" name="city" value="<%= isEdit ? property.location.city : '' %>" placeholder="Ex: Douala" required class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Quartier</label>
+            <input type="text" name="district" value="<%= isEdit ? property.location.district : '' %>" placeholder="Ex: Akwa, Bonanjo, Bastos" class="form-input">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Adresse complète *</label>
+          <input type="text" name="address" value="<%= isEdit ? property.location.address : '' %>" placeholder="Ex: Rue des Manguiers, Akwa" required class="form-input" id="addressInput">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="number" name="latitude" id="latInput" value="<%= isEdit ? property.location.latitude : '3.848' %>" step="0.000001" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="number" name="longitude" id="lngInput" value="<%= isEdit ? property.location.longitude : '11.502' %>" step="0.000001" class="form-input">
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:#adb5bd;margin-bottom:8px;"><i class="fas fa-hand-pointer"></i> Cliquez sur la carte pour définir la position exacte</p>
+        <div id="map-picker"></div>
+      </div>
+
+      <!-- Features -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-star"></i> Équipements & Services</div>
+        <div class="features-grid">
+          <% const featureIcons = { parking:'🚗', piscine:'🏊', securite:'🔒', climatisation:'❄️', jardin:'🌿', balcon:'🏠', terrasse:'☀️', ascenseur:'🔺', garderie:'👶', generatrice:'⚡' }; %>
+          <% Object.entries(featureIcons).forEach(([feat, icon]) => { %>
+          <label class="feature-check">
+            <input type="checkbox" name="features" value="<%= feat %>"
+              <%= isEdit && property.features.includes(feat) ? 'checked' : '' %>>
+            <span class="feature-icon"><%= icon %></span>
+            <span><%= feat.charAt(0).toUpperCase() + feat.slice(1) %></span>
+          </label>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="form-actions-bar">
+        <a href="/dashboard" class="btn-secondary"><i class="fas fa-times"></i> Annuler</a>
+        <button type="submit" class="btn-primary">
+          <i class="fas fa-<%= isEdit ? 'save' : 'paper-plane' %>"></i>
+          <%= isEdit ? 'Enregistrer les modifications' : 'Publier l\'annonce' %>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('dashSidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+
+// Image preview
+const imageInput = document.getElementById('imageInput');
+const previews = document.getElementById('imagePreviews');
+const uploadArea = document.getElementById('uploadArea');
+const dataTransfer = new DataTransfer();
+
+imageInput.addEventListener('change', handleFiles);
+
+function handleFiles(e) {
+  const files = Array.from(imageInput.files);
+  files.forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    dataTransfer.items.add(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const div = document.createElement('div');
+      div.className = 'img-preview';
+      div.innerHTML = `<img src="${ev.target.result}"><button type="button" class="remove-img" data-name="${file.name}"><i class="fas fa-times"></i></button>`;
+      div.querySelector('.remove-img').onclick = function() {
+        const name = this.dataset.name;
+        const newDT = new DataTransfer();
+        Array.from(dataTransfer.files).filter(f => f.name !== name).forEach(f => newDT.items.add(f));
+        dataTransfer.items.clear();
+        Array.from(newDT.files).forEach(f => dataTransfer.items.add(f));
+        imageInput.files = dataTransfer.files;
+        div.remove();
+      };
+      previews.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Drag and drop
+uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault(); uploadArea.classList.remove('drag-over');
+  const dt = new DataTransfer();
+  Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')).forEach(f => dt.items.add(f));
+  imageInput.files = dt.files;
+  handleFiles({ target: imageInput });
+});
+
+// Map picker
+const initLat = parseFloat(document.getElementById('latInput').value) || 3.848;
+const initLng = parseFloat(document.getElementById('lngInput').value) || 11.502;
+const map = L.map('map-picker').setView([initLat, initLng], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+let marker = L.marker([initLat, initLng], { draggable: true }).addTo(map);
+marker.on('dragend', function() {
+  const pos = marker.getLatLng();
+  document.getElementById('latInput').value = pos.lat.toFixed(6);
+  document.getElementById('lngInput').value = pos.lng.toFixed(6);
+});
+map.on('click', function(e) {
+  marker.setLatLng(e.latlng);
+  document.getElementById('latInput').value = e.latlng.lat.toFixed(6);
+  document.getElementById('lngInput').value = e.latlng.lng.toFixed(6);
+});
+</script>
+</body>
+</html>

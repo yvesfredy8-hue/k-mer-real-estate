@@ -1,0 +1,151 @@
+<%
+const currentPage = 'messages';
+%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | K-Mer Immobilier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body class="dash-body">
+
+<%- include('../partials/sidebar') %>
+
+<div class="dash-main">
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="dash-breadcrumb">
+        <span>Tableau de bord</span>
+        <i class="fas fa-chevron-right"></i>
+        <span class="active">Messagerie</span>
+      </div>
+    </div>
+    <div class="dash-topbar-right">
+      <button class="btn-dash-primary" onclick="toggleComposeModal()">
+        <i class="fas fa-pen"></i> Nouveau message
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+    <div class="flash flash-success"><i class="fas fa-check-circle"></i> <%= success_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+    <% } %>
+    <% if (error_msg && error_msg.length > 0) { %>
+    <div class="flash flash-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+    <% } %>
+
+    <div class="messages-layout">
+      <!-- Tabs -->
+      <div class="msg-tabs">
+        <a href="/messages?tab=inbox" class="msg-tab <%= tab === 'inbox' ? 'active' : '' %>">
+          <i class="fas fa-inbox"></i> Reçus
+          <% if (unreadCount > 0) { %><span class="msg-count"><%= unreadCount %></span><% } %>
+        </a>
+        <a href="/messages?tab=sent" class="msg-tab <%= tab === 'sent' ? 'active' : '' %>">
+          <i class="fas fa-paper-plane"></i> Envoyés
+        </a>
+      </div>
+
+      <!-- Message list -->
+      <div class="msg-list">
+        <% const msgs = tab === 'sent' ? sent : inbox; %>
+        <% if (msgs.length === 0) { %>
+        <div class="msg-empty">
+          <i class="fas fa-<%= tab === 'sent' ? 'paper-plane' : 'inbox' %>"></i>
+          <p>Aucun message <%= tab === 'sent' ? 'envoyé' : 'reçu' %></p>
+        </div>
+        <% } else { %>
+        <% msgs.forEach(msg => { %>
+        <div class="msg-item <%= !msg.read && tab === 'inbox' ? 'unread' : '' %>">
+          <div class="msg-avatar">
+            <% const contact = tab === 'sent' ? msg.receiver : msg.sender; %>
+            <img src="<%= contact?.avatar || '/img/default-avatar.png' %>" alt="<%= contact?.name %>">
+          </div>
+          <a href="/messages/<%= msg._id %>" class="msg-body">
+            <div class="msg-header-row">
+              <span class="msg-contact"><%= contact?.name || 'Inconnu' %></span>
+              <span class="msg-date"><%= new Date(msg.createdAt).toLocaleDateString('fr-FR') %></span>
+            </div>
+            <div class="msg-subject"><%= msg.subject %></div>
+            <div class="msg-preview"><%= msg.content.substring(0, 80) %>...</div>
+            <% if (msg.property) { %>
+            <div class="msg-property-ref">
+              <i class="fas fa-building"></i> <%= msg.property.title %>
+            </div>
+            <% } %>
+          </a>
+          <div class="msg-actions">
+            <% if (!msg.read && tab === 'inbox') { %><span class="unread-dot"></span><% } %>
+            <form action="/messages/<%= msg._id %>?_method=DELETE" method="POST" onsubmit="return confirm('Supprimer ce message ?')">
+              <button type="submit" class="btn-icon btn-danger" title="Supprimer"><i class="fas fa-trash"></i></button>
+            </form>
+          </div>
+        </div>
+        <% }) %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compose Modal -->
+<div class="modal-overlay" id="composeModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3><i class="fas fa-pen"></i> Nouveau message</h3>
+      <button class="modal-close" onclick="toggleComposeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <form action="/messages" method="POST" class="modal-form">
+      <div class="form-group">
+        <label>Destinataire (ID utilisateur)</label>
+        <input type="text" name="receiverId" placeholder="ID de l'utilisateur" required class="form-input">
+      </div>
+      <div class="form-group">
+        <label>Objet</label>
+        <input type="text" name="subject" placeholder="Objet du message" required class="form-input">
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea name="content" rows="5" placeholder="Votre message..." required class="form-input"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" onclick="toggleComposeModal()" class="btn-secondary">Annuler</button>
+        <button type="submit" class="btn-primary"><i class="fas fa-paper-plane"></i> Envoyer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('dashSidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function toggleComposeModal() {
+  document.getElementById('composeModal').classList.toggle('show');
+}
+async function updateUnreadBadge() {
+  try {
+    const r = await fetch('/api/messages/unread');
+    const d = await r.json();
+    const badge = document.getElementById('sidebar-unread');
+    if (badge) {
+      if (d.count > 0) { badge.textContent = d.count; badge.style.display = 'inline-flex'; }
+      else badge.style.display = 'none';
+    }
+  } catch(e) {}
+}
+updateUnreadBadge();
+setTimeout(() => document.querySelectorAll('.flash').forEach(f => { f.style.opacity='0'; setTimeout(() => f.remove(), 400); }), 5000);
+</script>
+<script src="/js/theme.js"></script>
+</body>
+</html>

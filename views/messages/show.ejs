@@ -1,0 +1,106 @@
+<%
+const currentPage = 'messages';
+%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | K-Mer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body class="dash-body">
+<%- include('../partials/sidebar') %>
+<div class="dash-main">
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="dash-breadcrumb">
+        <a href="/messages">Messages</a>
+        <i class="fas fa-chevron-right"></i>
+        <span class="active"><%= message.subject.substring(0, 30) %>...</span>
+      </div>
+    </div>
+    <div class="dash-topbar-right">
+      <a href="/messages" class="btn-secondary"><i class="fas fa-arrow-left"></i> Retour</a>
+    </div>
+  </header>
+
+  <div class="dash-content">
+    <div class="thread-container">
+      <!-- Property reference -->
+      <% if (message.property) { %>
+      <div class="thread-property-ref">
+        <% if (message.property.images && message.property.images.length > 0) { %>
+        <img src="<%= message.property.images[0] %>" alt="">
+        <% } %>
+        <div>
+          <div class="tpr-label">Concernant l'annonce :</div>
+          <a href="/properties/<%= message.property._id %>" class="tpr-title"><%= message.property.title %></a>
+          <div class="tpr-price"><%= message.property.price?.toLocaleString('fr-FR') %> FCFA — <%= message.property.location?.city %></div>
+        </div>
+      </div>
+      <% } %>
+
+      <!-- Subject -->
+      <div class="thread-subject">
+        <h2><%= message.subject %></h2>
+      </div>
+
+      <!-- Thread messages -->
+      <div class="thread-messages">
+        <% thread.forEach(msg => {
+          const isMe = msg.sender._id.toString() === user._id.toString();
+        %>
+        <div class="thread-msg <%= isMe ? 'thread-msg-me' : 'thread-msg-them' %>">
+          <div class="thread-msg-avatar">
+            <img src="<%= msg.sender.avatar || '/img/default-avatar.png' %>" alt="<%= msg.sender.name %>">
+          </div>
+          <div class="thread-msg-bubble">
+            <div class="thread-msg-meta">
+              <strong><%= isMe ? 'Vous' : msg.sender.name %></strong>
+              <span><%= new Date(msg.createdAt).toLocaleString('fr-FR') %></span>
+            </div>
+            <div class="thread-msg-content"><%= msg.content %></div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- Reply form -->
+      <div class="reply-form-wrap">
+        <h4><i class="fas fa-reply"></i> Répondre</h4>
+        <form action="/messages/<%= message._id %>/reply" method="POST">
+          <textarea name="content" rows="4" placeholder="Votre réponse..." required class="form-input"></textarea>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:10px;">
+            <a href="/messages" class="btn-secondary">Annuler</a>
+            <button type="submit" class="btn-primary"><i class="fas fa-paper-plane"></i> Envoyer</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Contact card -->
+      <div class="contact-card">
+        <% const contact = message.sender._id.toString() === user._id.toString() ? message.receiver : message.sender; %>
+        <img src="<%= contact.avatar || '/img/default-avatar.png' %>" alt="<%= contact.name %>">
+        <div>
+          <div class="cc-name"><%= contact.name %></div>
+          <% if (contact.phone) { %>
+          <a href="tel:<%= contact.phone %>" class="cc-phone"><i class="fas fa-phone"></i> <%= contact.phone %></a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar() {
+  document.getElementById('dashSidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+</script>
+</body>
+</html>

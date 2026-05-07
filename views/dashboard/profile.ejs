@@ -1,0 +1,98 @@
+<%
+const currentPage = 'profile';
+%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | K-Mer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body class="dash-body">
+<%- include('../partials/sidebar') %>
+<div class="dash-main">
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="dash-breadcrumb">
+        <a href="/dashboard">Tableau de bord</a>
+        <i class="fas fa-chevron-right"></i>
+        <span class="active">Mon Profil</span>
+      </div>
+    </div>
+  </header>
+  <div class="dash-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+    <div class="flash flash-success"><i class="fas fa-check-circle"></i> <%= success_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+    <% } %>
+    <% if (error_msg && error_msg.length > 0) { %>
+    <div class="flash flash-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+    <% } %>
+
+    <div style="max-width:640px;">
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <h3><i class="fas fa-user-circle"></i> Informations personnelles</h3>
+        </div>
+        <div style="padding:24px;">
+          <div style="display:flex;align-items:center;gap:18px;margin-bottom:28px;padding:18px;background:#f8f9fa;border-radius:12px;">
+            <img src="<%= user.avatar || '/img/default-avatar.png' %>" style="width:72px;height:72px;border-radius:50%;border:3px solid #d4af37;object-fit:cover;" alt="">
+            <div>
+              <div style="font-weight:700;font-size:1.05rem;color:#1a3c5e;"><%= user.name %></div>
+              <div style="color:#6c757d;font-size:0.85rem;"><%= user.email %></div>
+              <span class="role-badge role-<%= user.role %>" style="margin-top:5px;display:inline-block;">
+                <% const roleLabels = { user:'Utilisateur', agent:'Agent', admin:'Administrateur' }; %>
+                <%= roleLabels[user.role] %>
+              </span>
+            </div>
+          </div>
+
+          <form action="/dashboard/profile?_method=PUT" method="POST">
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div class="form-group">
+                <label>Nom complet</label>
+                <input type="text" name="name" value="<%= user.name %>" required class="form-input">
+              </div>
+              <div class="form-group">
+                <label>Téléphone</label>
+                <input type="tel" name="phone" value="<%= user.phone || '' %>" placeholder="+237 6XX XXX XXX" class="form-input">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Email</label>
+              <input type="email" value="<%= user.email %>" disabled class="form-input" style="background:#f8f9fa;color:#adb5bd;">
+            </div>
+            <div style="background:#f8f9fa;border-radius:10px;padding:16px;margin:18px 0;">
+              <p style="font-size:0.85rem;font-weight:600;color:#495057;margin-bottom:12px;">Notifications</p>
+              <label style="display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer;">
+                <input type="checkbox" name="emailNotifications" <%= user.notifications?.email ? 'checked' : '' %> style="width:16px;height:16px;accent-color:#1a3c5e;">
+                <span style="font-size:0.875rem;color:#495057;">Recevoir les notifications par email</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                <input type="checkbox" name="messageNotifications" <%= user.notifications?.messages ? 'checked' : '' %> style="width:16px;height:16px;accent-color:#1a3c5e;">
+                <span style="font-size:0.875rem;color:#495057;">Être notifié lors de nouveaux messages</span>
+              </label>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+              <a href="/dashboard" class="btn-secondary">Annuler</a>
+              <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Enregistrer</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar() {
+  document.getElementById('dashSidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+setTimeout(() => document.querySelectorAll('.flash').forEach(f => { f.style.opacity='0'; setTimeout(() => f.remove(), 400); }), 5000);
+</script>
+</body>
+</html>

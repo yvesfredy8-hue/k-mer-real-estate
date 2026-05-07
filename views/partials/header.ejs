@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | K-Mer Real Estate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <script src="/js/i18n.js"></script>
+  <%- typeof extraCSS !== 'undefined' ? extraCSS : '' %>
+  <script>
+    // Apply theme + lang before first paint — no FOUC
+    (function() {
+      var t = localStorage.getItem('kmer-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    /* ── THEME TOGGLE ──────────────────────────────── */
+    .ctrl-btn {
+      background: none; border: none; cursor: pointer;
+      width: 38px; height: 38px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.75); font-size: 1rem;
+      transition: all 0.2s; position: relative; flex-shrink: 0;
+    }
+    .ctrl-btn:hover { color: #d4af37; background: rgba(255,255,255,0.1); }
+    .ctrl-btn .icon-sun { display: none; }
+    .ctrl-btn .icon-moon { display: block; }
+    [data-theme="dark"] .ctrl-btn .icon-sun  { display: block; }
+    [data-theme="dark"] .ctrl-btn .icon-moon { display: none; }
+
+    /* ── LANG TOGGLE ───────────────────────────────── */
+    .lang-toggle {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 20px; padding: 4px 10px 4px 8px;
+      cursor: pointer; transition: 0.2s; height: 34px;
+      color: rgba(255,255,255,0.85); font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.5px; white-space: nowrap;
+    }
+    .lang-toggle:hover { background: rgba(255,255,255,0.18); border-color: #d4af37; color: #d4af37; }
+    .lang-toggle .flag { font-size: 0.95rem; }
+    .lang-toggle .lang-toggle-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; }
+
+    /* ── CONTROLS GROUP ────────────────────────────── */
+    .nav-controls { display: flex; align-items: center; gap: 6px; }
+
+    /* Tooltip on hover */
+    .ctrl-btn[title]:hover::after {
+      content: attr(title);
+      position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+      background: #1a3c5e; color: white; font-size: 0.7rem; font-weight: 600;
+      padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+      pointer-events: none; z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-text">K-Mer <span>Real Estate</span></span>
+    </a>
+
+    <div class="nav-links">
+      <a href="/properties" class="nav-link" data-i18n="nav.listings">Listings</a>
+      <a href="/properties?status=vente" class="nav-link" data-i18n="nav.buy">Buy</a>
+      <a href="/properties?status=location" class="nav-link" data-i18n="nav.rent">Rent</a>
+      <a href="/#map" class="nav-link" data-i18n="nav.map">Map</a>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Controls: theme + language -->
+      <div class="nav-controls">
+        <!-- Dark / Light mode -->
+        <button class="ctrl-btn" onclick="toggleTheme()" title="Dark / Light mode" aria-label="Toggle theme">
+          <i class="fas fa-sun icon-sun"></i>
+          <i class="fas fa-moon icon-moon"></i>
+        </button>
+
+        <!-- Language toggle FR ↔ EN -->
+        <button class="lang-toggle" onclick="KMER_I18N.toggleLang()" aria-label="Switch language">
+          <span class="lang-toggle-label">FR</span>
+          <span class="flag" id="langFlag">🌐</span>
+        </button>
+      </div>
+
+      <% if (user) { %>
+        <a href="/messages" class="nav-icon-btn" title="Messages">
+          <i class="fas fa-envelope"></i>
+          <span class="badge" id="unread-badge" style="display:none">0</span>
+        </a>
+        <div class="nav-user-menu">
+          <button class="nav-avatar-btn" onclick="toggleUserMenu()">
+            <img src="<%= user.avatar || '/img/default-avatar.png' %>" alt="<%= user.name %>" class="nav-avatar">
+            <span class="nav-user-name"><%= user.name.split(' ')[0] %></span>
+            <i class="fas fa-chevron-down"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <a href="/dashboard"><i class="fas fa-tachometer-alt"></i> <span data-i18n="nav.dashboard">Dashboard</span></a>
+            <% if (['agent','admin'].includes(user.role)) { %>
+            <a href="/properties/new"><i class="fas fa-plus-circle"></i> <span data-i18n="nav.new_listing">New Listing</span></a>
+            <% } %>
+            <a href="/dashboard/profile"><i class="fas fa-user-cog"></i> <span data-i18n="nav.profile">My Profile</span></a>
+            <% if (user.role === 'admin') { %>
+            <a href="/admin"><i class="fas fa-shield-alt"></i> <span data-i18n="nav.admin">Administration</span></a>
+            <% } %>
+            <hr>
+            <a href="/auth/logout" class="logout-link"><i class="fas fa-sign-out-alt"></i> <span data-i18n="nav.logout">Log Out</span></a>
+          </div>
+        </div>
+      <% } else { %>
+        <a href="/auth/login" class="btn-outline-nav" data-i18n="nav.login">Log In</a>
+        <a href="/auth/register" class="btn-primary-nav" data-i18n="nav.signup">Sign Up</a>
+      <% } %>
+    </div>
+
+    <button class="hamburger" onclick="toggleMobileMenu()" id="hamburger">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<% if (success_msg && success_msg.length > 0) { %>
+<div class="flash flash-success"><i class="fas fa-check-circle"></i> <%= success_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+<% } %>
+<% if (error_msg && error_msg.length > 0) { %>
+<div class="flash flash-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg[0] %><button onclick="this.parentElement.remove()">×</button></div>
+<% } %>

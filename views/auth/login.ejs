@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:linear-gradient(135deg,#1a3c5e 0%,#2a5a8c 100%);">
+  <div style="background:white;border-radius:20px;padding:44px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+    <div style="text-align:center;margin-bottom:32px;">
+      <div style="font-size:2rem;color:#d4af37;margin-bottom:8px;">⬡</div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.8rem;color:#1a3c5e;" data-i18n="auth.login_title">Connexion</h1>
+      <p style="color:#adb5bd;font-size:0.9rem;margin-top:6px;" data-i18n="auth.login_sub">Accédez à votre espace personnel</p>
+    </div>
+    <form action="/auth/login" method="POST">
+      <div class="form-group">
+        <label data-i18n="auth.email">Adresse email</label>
+        <input type="email" name="email" required class="form-input" data-i18n-placeholder="auth.email.placeholder" autofocus>
+      </div>
+      <div class="form-group">
+        <label data-i18n="auth.password">Mot de passe</label>
+        <input type="password" name="password" required class="form-input" data-i18n-placeholder="auth.password.placeholder">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px;">
+        <i class="fas fa-sign-in-alt"></i> 
+        <span data-i18n="auth.login_btn">Se connecter</span>
+      </button>
+    </form>
+    <p style="text-align:center;margin-top:22px;font-size:0.88rem;color:#6c757d;">
+      <span data-i18n="auth.no_account">Pas encore de compte ?</span> 
+      <a href="/auth/register" style="color:#1a3c5e;font-weight:600;" data-i18n="auth.signup_link">S'inscrire</a>
+    </p>
+  </div>
+</div>
+<%- include('../partials/footer') %>
