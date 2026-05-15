@@ -30,11 +30,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(i18n.init);
 
 // Session
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'kmer-secret-2026',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: 24 * 60 * 60 * 1000 }
+app. use(session ({
+secret: process. env. SESSION_SECRET || 'kmer-secret-2026', 
+proxy: process. env.NODE_ENV === 'production', 
+resave: false, saveUninitialized: false,
+cookie: { maxAge: 24 * 60 * 60 * 1000, 
+  secure: process. env.NODE_ENV === 'production'
+}
 }));
 
 app.use(flash());
